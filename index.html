@@ -1,11 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Quick Car Rental</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Car Rental Malta</title>
 
 <style>
+*{box-sizing:border-box}
+
 body{
   font-family:Arial,sans-serif;
   margin:0;
@@ -19,13 +22,9 @@ header{
   padding:30px;
 }
 
-.logo{
-  font-size:34px;
-  font-weight:bold;
-}
-
+.logo{font-size:34px;font-weight:bold}
 .tagline{color:#bbb;font-size:13px;margin-top:5px}
-.location{color:#888;font-size:12px}
+.location{color:#888;font-size:12px;margin-top:8px}
 
 section{
   max-width:1100px;
@@ -35,11 +34,27 @@ section{
   border-radius:12px;
 }
 
-.booking-box input, .booking-box select{
-  padding:10px;
-  margin:5px;
+h2{margin-top:5px}
+
+.booking-box input,
+.booking-box select,
+.booking-form input,
+.booking-form select{
+  width:100%;
+  padding:13px;
+  margin:7px 0;
   border-radius:6px;
-  border:none;
+  border:1px solid #444;
+  background:#292929;
+  color:white;
+  font-size:15px;
+}
+
+label{
+  display:block;
+  margin-top:12px;
+  color:#ccc;
+  font-size:13px;
 }
 
 .cars{
@@ -51,36 +66,52 @@ section{
 
 .car{
   background:#222;
-  padding:15px;
+  padding:18px;
   border-radius:10px;
   text-align:center;
+  border:1px solid #333;
 }
 
 .price{
   color:#00ff88;
-  font-size:18px;
+  font-size:20px;
   font-weight:bold;
 }
 
 .summary{
   margin-top:10px;
-  padding:10px;
+  padding:12px;
   background:#111;
   border-radius:8px;
   font-size:14px;
   color:#ccc;
+  line-height:1.7;
 }
 
 button{
   margin-top:10px;
-  padding:10px;
+  padding:13px;
+  width:100%;
   border:none;
   border-radius:6px;
   cursor:pointer;
   background:#00ff88;
   color:#000;
   font-weight:bold;
+  font-size:15px;
 }
+
+button:hover{background:#00d875}
+
+.booking-form{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.full{grid-column:1/-1}
+
+.booking-form input{margin:0}
 
 .map{
   width:100%;
@@ -95,10 +126,32 @@ button{
   right:20px;
   background:#25D366;
   color:white;
-  padding:15px;
+  padding:15px 20px;
   border-radius:50px;
   text-decoration:none;
   font-weight:bold;
+  z-index:10;
+}
+
+#bookingSection,#confirmation{
+  display:none;
+}
+
+.confirmation-box{
+  background:#10251b;
+  border:1px solid #00ff88;
+  padding:20px;
+  border-radius:10px;
+  line-height:1.8;
+}
+
+.confirmation-box h2{color:#00ff88}
+
+@media(max-width:600px){
+  .booking-form{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  section{margin:12px;padding:15px}
+  .logo{font-size:27px}
 }
 </style>
 </head>
@@ -112,43 +165,112 @@ button{
 </header>
 
 <section>
-  <h2>📅 Step 1: Choose Details</h2>
+  <h2>📅 Step 1: Choose Your Rental Details</h2>
 
   <div class="booking-box">
-    <input type="date" id="start">
-    <input type="date" id="end">
 
+    <label>Pickup Date</label>
+    <input type="date" id="start" required>
+
+    <label>Return Date</label>
+    <input type="date" id="end" required>
+
+    <label>Pickup Service</label>
     <select id="serviceType">
       <option value="Airport Pickup">✈ Airport Pickup</option>
       <option value="Delivery">🚗 Delivery</option>
     </select>
 
+    <label>Insurance</label>
     <select id="insurance">
-      <option value="No Insurance">❌ No Insurance</option>
-      <option value="Insurance Included">🛡 Insurance Included (+€24/day)</option>
+      <option value="No Insurance">No Insurance</option>
+      <option value="Insurance Included">Insurance Included (+€24/day)</option>
     </select>
 
-    <input type="text" id="location" placeholder="Location (optional)">
+    <label>Pickup Location</label>
+    <input type="text" id="location"
+      placeholder="Airport, hotel or address">
 
-    <button onclick="showCars()">Show Cars</button>
+    <button onclick="showCars()">Show Available Cars</button>
 
     <div class="summary" id="summary"></div>
   </div>
 </section>
 
-<section id="carsSection" style="display:none;">
-  <h2>🚗 Available Cars</h2>
+<section id="carsSection" style="display:none">
+  <h2>🚗 Choose Your Car</h2>
   <div class="cars" id="cars"></div>
 </section>
 
-<section>
-<h2>📍 Map</h2>
-<iframe class="map" src="https://www.google.com/maps?q=35.8880661,14.5171061&z=15&output=embed"></iframe>
+<section id="bookingSection">
+  <h2>📝 Complete Your Booking</h2>
+
+  <div class="summary" id="selectedCar"></div>
+
+  <form id="bookingForm" class="booking-form">
+
+    <div>
+      <label>First Name *</label>
+      <input type="text" id="firstName" required
+        autocomplete="given-name">
+    </div>
+
+    <div>
+      <label>Surname *</label>
+      <input type="text" id="surname" required
+        autocomplete="family-name">
+    </div>
+
+    <div class="full">
+      <label>Email Address *</label>
+      <input type="email" id="email" required
+        autocomplete="email">
+    </div>
+
+    <div class="full">
+      <label>Flight Number *</label>
+      <input type="text" id="flight" required
+        placeholder="Example: KM 101">
+    </div>
+
+    <div class="full">
+      <label>Additional Information (Optional)</label>
+      <input type="text" id="notes"
+        placeholder="Special requests">
+    </div>
+
+    <div class="full">
+      <button type="submit">CONFIRM BOOKING</button>
+    </div>
+
+  </form>
 </section>
 
-<a class="whatsapp" href="https://wa.me/35677038260" target="_blank">WhatsApp</a>
+<section id="confirmation">
+  <div class="confirmation-box">
+    <h2>✓ Booking Confirmation</h2>
+    <p>Your booking has been registered!</p>
+    <div id="confirmationDetails"></div>
+    <p><b>Please keep your booking reference.</b></p>
+    <button onclick="sendBookingWhatsApp()">
+      Send Booking Details by WhatsApp
+    </button>
+  </div>
+</section>
+
+<section>
+  <h2>📍 Our Location</h2>
+  <iframe class="map"
+    src="https://www.google.com/maps?q=35.8880661,14.5171061&z=15&output=embed">
+  </iframe>
+</section>
+
+<a class="whatsapp"
+ href="https://wa.me/35677038260"
+ target="_blank">WhatsApp</a>
 
 <script>
+
 const baseCars = [
  {name:"Economy",price:6},
  {name:"Compact",price:7},
@@ -158,54 +280,218 @@ const baseCars = [
  {name:"Luxury",price:9}
 ];
 
+let selectedBooking = null;
+
+const today = new Date();
+const todayString = [
+ today.getFullYear(),
+ String(today.getMonth()+1).padStart(2,"0"),
+ String(today.getDate()).padStart(2,"0")
+].join("-");
+
+document.getElementById("start").min=todayString;
+document.getElementById("end").min=todayString;
+
+document.getElementById("start").addEventListener("change",()=>{
+ document.getElementById("end").min=
+ document.getElementById("start").value;
+});
+
 function getDays(){
- let s=document.getElementById('start').value;
- let e=document.getElementById('end').value;
- if(!s||!e)return 1;
- let d1=new Date(s);
- let d2=new Date(e);
- return Math.max(1,(d2-d1)/(1000*60*60*24));
+
+ let s=document.getElementById("start").value;
+ let e=document.getElementById("end").value;
+
+ if(!s||!e)return 0;
+
+ const d1=new Date(s+"T00:00:00");
+ const d2=new Date(e+"T00:00:00");
+
+ return Math.round((d2-d1)/86400000);
 }
 
 function showCars(){
- document.getElementById('carsSection').style.display="block";
 
- let days=getDays();
- let insurance=document.getElementById('insurance').value;
- let insuranceCost = (insurance === "Insurance Included") ? 24 : 0;
- let type=document.getElementById('serviceType').value;
- let loc=document.getElementById('location').value;
+ const days=getDays();
 
- let box=document.getElementById('cars');
+ if(days<1){
+  alert("Please select valid pickup and return dates.");
+  return;
+ }
+
+ const insurance=document.getElementById("insurance").value;
+ const insuranceCost=
+ insurance==="Insurance Included"?24:0;
+
+ const type=document.getElementById("serviceType").value;
+
+ const box=document.getElementById("cars");
  box.innerHTML="";
 
- let baseInfo = baseCars[0].price + insuranceCost;
-
- document.getElementById('summary').innerHTML =
- `📊 ${days} day(s) | ${type} | ${insurance}`;
+ document.getElementById("summary").textContent=
+ days+" rental day(s) | "+type+" | "+insurance;
 
  baseCars.forEach(c=>{
 
-  let pricePerDay = c.price + insuranceCost;
-  let total = pricePerDay * days;
+  const pricePerDay=c.price+insuranceCost;
+  const total=pricePerDay*days;
 
-  box.innerHTML += `
-  <div class='car'>
-    <h3>${c.name}</h3>
-    <p class='price'>€${pricePerDay}/day</p>
-    <p><b>Total: €${total}</b></p>
-    <button onclick="book()">Book</button>
-  </div>
-  `;
+  const card=document.createElement("div");
+  card.className="car";
+
+  const heading=document.createElement("h3");
+  heading.textContent=c.name;
+
+  const price=document.createElement("p");
+  price.className="price";
+  price.textContent="€"+pricePerDay+"/day";
+
+  const totalText=document.createElement("p");
+  totalText.innerHTML="<b>Total: €"+total+"</b>";
+
+  const button=document.createElement("button");
+  button.textContent="Book This Car";
+  button.onclick=()=>chooseCar(c.name,pricePerDay,total,days);
+
+  card.append(heading,price,totalText,button);
+  box.appendChild(card);
+
+ });
+
+ document.getElementById("carsSection").style.display="block";
+ document.getElementById("bookingSection").style.display="none";
+ document.getElementById("confirmation").style.display="none";
+
+ document.getElementById("carsSection").scrollIntoView({
+  behavior:"smooth"
  });
 }
 
-function book(){
- // just open whatsapp chat (no message)
- window.open("https://wa.me/35677038260","_blank");
+function chooseCar(name,price,total,days){
+
+ selectedBooking={
+  car:name,
+  price:price,
+  total:total,
+  days:days
+ };
+
+ document.getElementById("selectedCar").textContent=
+ name+" | €"+price+"/day | "+days+" days | Total €"+total;
+
+ document.getElementById("bookingSection").style.display="block";
+ document.getElementById("confirmation").style.display="none";
+
+ document.getElementById("bookingSection").scrollIntoView({
+  behavior:"smooth"
+ });
 }
+
+document.getElementById("bookingForm").addEventListener("submit",
+function(event){
+
+ event.preventDefault();
+
+ if(!selectedBooking){
+  alert("Please select a car first.");
+  return;
+ }
+
+ const first=document.getElementById("firstName").value.trim();
+ const surname=document.getElementById("surname").value.trim();
+ const email=document.getElementById("email").value.trim();
+ const flight=document.getElementById("flight").value.trim();
+
+ if(!first||!surname||!email||!flight){
+  alert("Please complete all required fields.");
+  return;
+ }
+
+ const start=document.getElementById("start").value;
+ const end=document.getElementById("end").value;
+
+ const reference="QR"+Date.now().toString().slice(-9);
+
+ const booking={
+  reference:reference,
+  name:first+" "+surname,
+  email:email,
+  flight:flight,
+  car:selectedBooking.car,
+  price:selectedBooking.price,
+  total:selectedBooking.total,
+  days:selectedBooking.days,
+  start:start,
+  end:end,
+  service:document.getElementById("serviceType").value,
+  insurance:document.getElementById("insurance").value,
+  location:document.getElementById("location").value,
+  notes:document.getElementById("notes").value
+ };
+
+ window.currentBooking=booking;
+
+ const details=document.getElementById("confirmationDetails");
+ details.replaceChildren();
+
+ const rows=[
+  ["Booking Reference",booking.reference],
+  ["Customer",booking.name],
+  ["Email",booking.email],
+  ["Flight Number",booking.flight],
+  ["Car",booking.car],
+  ["Pickup Date",booking.start],
+  ["Return Date",booking.end],
+  ["Pickup Service",booking.service],
+  ["Location",booking.location||"To be arranged"],
+  ["Insurance",booking.insurance],
+  ["Total Price","€"+booking.total]
+ ];
+
+ rows.forEach(row=>{
+  const p=document.createElement("p");
+  const strong=document.createElement("b");
+  strong.textContent=row[0]+": ";
+  p.append(strong,document.createTextNode(row[1]));
+  details.appendChild(p);
+ });
+
+ document.getElementById("confirmation").style.display="block";
+ document.getElementById("bookingSection").style.display="none";
+ document.getElementById("confirmation").scrollIntoView({
+  behavior:"smooth"
+ });
+
+});
+
+function sendBookingWhatsApp(){
+
+ const b=window.currentBooking;
+ if(!b)return;
+
+ const message=
+ "NEW QUICK CAR RENTAL BOOKING\n\n"+
+ "Reference: "+b.reference+"\n"+
+ "Customer: "+b.name+"\n"+
+ "Email: "+b.email+"\n"+
+ "Flight: "+b.flight+"\n"+
+ "Car: "+b.car+"\n"+
+ "Pickup: "+b.start+"\n"+
+ "Return: "+b.end+"\n"+
+ "Service: "+b.service+"\n"+
+ "Location: "+b.location+"\n"+
+ "Insurance: "+b.insurance+"\n"+
+ "Total: €"+b.total+"\n"+
+ "Notes: "+b.notes;
+
+ window.open(
+  "https://wa.me/35677038260?text="+encodeURIComponent(message),
+  "_blank"
+ );
+
+}
+
 </script>
 
 </body>
 </html>
-
